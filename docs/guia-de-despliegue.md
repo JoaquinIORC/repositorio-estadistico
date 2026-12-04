@@ -56,10 +56,15 @@ El usuario de PostgreSQL se llama igual que el de Linux y **no lleva clave**: Po
 
 ### 3.3 Código y dependencias
 
-Desde aquí, como el usuario `repositorio`:
+Desde aquí, como el usuario `repositorio`. Pegar primero **solo** esta línea y esperar a que el indicador cambie a `repositorio@...:~$`:
 
 ```bash
 sudo -u repositorio -i
+```
+
+Recién entonces pegar el resto. Si se pega todo junto, `sudo -i` abre otra sesión que no recibe las líneas siguientes: se ejecutan con el usuario propio, en su carpeta, y `migrate` falla con `Peer authentication failed`. En ese caso, borrar la copia que quedó en la carpeta propia (`rm -rf ~/repositorio-estadistico`, antes del `sudo`) y repetir.
+
+```bash
 git clone --branch main https://github.com/JoaquinIORC/repositorio-estadistico.git
 cd repositorio-estadistico
 python3 -m venv .venv
@@ -254,7 +259,7 @@ sudo tail -n 50 /var/log/nginx/error.log
 | "Prohibido (403)" al iniciar sesión | Se entra por `http://`, o falta `X-Forwarded-Proto` en el sitio | Entrar por `https://` y revisar el paso 3.7 |
 | La página se ve sin colores ni estilos | Nginx no puede leer `staticfiles/`. Pasa si se instaló con la versión anterior del README, que los dejaba con permisos 600 | Como `repositorio`: `rm -rf staticfiles && .venv/bin/python manage.py collectstatic --noinput` |
 | `migrate` responde `permission denied for schema public` | La base no es del usuario `repositorio` | `sudo -u postgres psql -c "ALTER DATABASE repositorio_estadistico OWNER TO repositorio;"` |
-| `migrate` responde `Peer authentication failed` | Se corrió con otro usuario de Linux | Correrlo después de `sudo -u repositorio -i` |
+| `migrate` responde `Peer authentication failed` | Se corrió con otro usuario de Linux, por ejemplo al pegar `sudo -u repositorio -i` junto con los comandos siguientes | Entrar primero con `sudo -u repositorio -i` y, cuando el indicador diga `repositorio@`, pegar el resto (paso 3.3) |
 | "413 Request Entity Too Large" al subir un reporte | Falta `client_max_body_size` en el sitio | Revisar el paso 3.7 |
 | "429 Too Many Requests" al ingresar | Muchos intentos seguidos desde el mismo computador | Esperar un minuto |
 | "Descargar" de un reporte con enlace abre el sitio original | El servidor no pudo traer el PDF (sin salida a internet o certificado incompleto del sitio) | Es lo esperado como respaldo; ver el README, "Publicar un reporte mensual" |
