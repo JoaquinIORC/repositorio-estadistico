@@ -157,6 +157,8 @@ sudo systemctl reload nginx
 
 El sitio ya trae: redirección de `http` a `https`, el límite de intentos de ingreso (con una zona propia, `ingreso_repositorio`, porque `ingreso` ya la usa percapitados), subida de reportes de hasta 10 MB, y ningún acceso directo a `media/`: los reportes solo se entregan a través de la página, con sesión.
 
+**En el servidor municipal (`dev01-cmq`)** el certificado (`/etc/nginx/ssl/intranet_bundle.crt`) cubre solo `intranet.red.cmq.cl`, `dev01-cmq.red.cmq.cl` y `192.168.0.199`, y percapitados usa el puerto 8443. Por eso la página va en el mismo nombre, en el puerto 8444: `https://dev01-cmq.red.cmq.cl:8444`. En vez de `nginx-repositorio.conf` se copia `nginx-repositorio-8444.conf`, que ya trae el nombre, el puerto y el certificado, y no hay que editarlo. En `.env`, `DJANGO_ALLOWED_HOSTS=dev01-cmq.red.cmq.cl,192.168.0.199`. Con puerto, la línea `Host` lleva `$host:$server_port`: sin el puerto, el ingreso responde "Prohibido (403)".
+
 La línea `Strict-Transport-Security` viene comentada. Activarla (quitar el `#`) solo con el certificado definitivo funcionando.
 
 El cortafuegos ya deja pasar HTTP y HTTPS por percapitados (`ufw status` debe mostrar `Nginx Full`). El puerto 8002 no se abre.
@@ -265,8 +267,8 @@ Joaquin confirmó el 04-12-2026 que la instalación es igual a la de percapitado
 |---|---|
 | Servidor | El mismo Ubuntu Server 24.04 de percapitados, con acceso por SSH y `sudo` (confirmado) |
 | Certificado | El mismo mecanismo que percapitados, paso 3.7 (confirmado) |
-| Nombre | Uno en la red interna, como el de percapitados, que informática registra en su DNS |
-| Puerto | 8002 libre (`sudo ss -ltnp \| grep 8002` no debe mostrar nada) |
+| Nombre | El de percapitados con el puerto 8444: `https://dev01-cmq.red.cmq.cl:8444` (el certificado no cubre otros nombres) |
+| Puerto | 8002 libre para Gunicorn y 8444 para Nginx (confirmado: percapitados usa 8000 y 8443) |
 | Base de datos | PostgreSQL en el mismo servidor, con autenticación *peer* local (la que trae Ubuntu) |
 | Internet | El servidor descarga de GitHub y de PyPI |
 | Respaldos | Los hace la propia página (paso 3.8); falta acordar con informática dónde copiarlos fuera del servidor |
