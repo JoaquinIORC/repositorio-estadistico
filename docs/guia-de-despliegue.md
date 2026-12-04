@@ -259,7 +259,7 @@ sudo tail -n 50 /var/log/nginx/error.log
 
 ## 8. Supuestos
 
-Joaquín confirmó el 04-12-2026 que la instalación es igual a la de percapitados: mismo servidor, mismo tipo de nombre en la red interna y mismo mecanismo de certificado.
+Joaquin confirmó el 04-12-2026 que la instalación es igual a la de percapitados: mismo servidor, mismo tipo de nombre en la red interna y mismo mecanismo de certificado.
 
 | Tema | Supuesto de esta guía |
 |---|---|
