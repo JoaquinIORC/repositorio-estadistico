@@ -12,12 +12,27 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
+from django.core.signals import request_finished
+from django.db import close_old_connections
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from .models import Acceso, Categoria, IntentoFallido, Modulo, Reporte, validar_archivo_reporte
 from .remoto import MAX_BYTES, EnlaceNoPermitido, _SoloHttps, traer_pdf, verificar_destino
+
+
+def cerrar(respuesta):
+    """Cierra el archivo de una respuesta sin cerrar la conexión a la base.
+
+    Al cerrar, Django avisa que terminó la petición y cierra la conexión. Con SQLite
+    en memoria no pasa nada, pero con PostgreSQL deja sin base al resto de la prueba.
+    """
+    request_finished.disconnect(close_old_connections)
+    try:
+        respuesta.close()
+    finally:
+        request_finished.connect(close_old_connections)
 
 ENLACE = 'https://app.powerbi.com/groups/me/reports/abc'
 
@@ -322,7 +337,7 @@ class AccesoPorGrupoTests(TestCase):
         try:
             self.assertEqual(respuesta.status_code, 200)
         finally:
-            respuesta.close()
+            cerrar(respuesta)
 
 
 class RegistroDeAccesosTests(TestCase):
@@ -364,7 +379,7 @@ class RegistroDeAccesosTests(TestCase):
 
     def test_la_lista_y_la_descarga_se_anotan(self):
         self.client.get(reverse('lista_reportes', args=[self.con_reportes.id]))
-        self.client.get(reverse('descargar_reporte', args=[self.reporte.id])).close()
+        cerrar(self.client.get(reverse('descargar_reporte', args=[self.reporte.id])))
 
         self.assertEqual(
             list(Acceso.objects.order_by('fecha', 'id').values_list('tipo', 'detalle')),
@@ -565,7 +580,7 @@ class ReporteTests(TestCase):
         self.assertEqual(respuesta.status_code, 302
 
 )
-        respuesta.close()
+        cerrar(respuesta)
 
     def test_usuario_autenticado_puede_ver_listado(self):
         self.crear_reporte()
@@ -595,7 +610,7 @@ class ReporteTests(TestCase):
                 respuesta['Content-Disposition'],
             )
         finally:
-            respuesta.close()
+            cerrar(respuesta)
 
     def test_el_sello_muestra_el_periodo_del_reporte_mas_reciente(self):
         self.modulo.corte = 'Semana 40'
@@ -711,7 +726,7 @@ class CacheTests(TestCase):
                 respuesta = self.client.get(url)
                 self.assertIn('no-store', respuesta['Cache-Control'])
                 self.assertIn('private', respuesta['Cache-Control'])
-                respuesta.close()
+                cerrar(respuesta)
 
 
 class PoliticaDeContenidoTests(TestCase):
@@ -968,11 +983,11 @@ class VerReporteTests(TestCase):
             self.assertIn('no-store', respuesta['Cache-Control'])
             self.assertEqual(respuesta['X-Content-Type-Options'], 'nosniff')
         finally:
-            respuesta.close()
+            cerrar(respuesta)
 
     def test_el_pdf_lleva_su_propia_politica_de_contenido(self):
         respuesta = self.client.get(reverse('ver_reporte', args=[self.pdf.id]))
-        respuesta.close()
+        cerrar(respuesta)
 
         politica = respuesta['Content-Security-Policy']
         self.assertIn("default-src 'none'", politica)
@@ -981,7 +996,7 @@ class VerReporteTests(TestCase):
 
     def test_descargar_sigue_siendo_descarga(self):
         respuesta = self.client.get(reverse('descargar_reporte', args=[self.pdf.id]))
-        respuesta.close()
+        cerrar(respuesta)
 
         self.assertTrue(respuesta['Content-Disposition'].startswith('attachment'))
 
@@ -999,7 +1014,7 @@ class VerReporteTests(TestCase):
         self.assertContains(respuesta, f'href="{reverse("descargar_reporte", args=[self.excel.id])}"')
 
     def test_ver_queda_en_el_registro(self):
-        self.client.get(reverse('ver_reporte', args=[self.pdf.id])).close()
+        cerrar(self.client.get(reverse('ver_reporte', args=[self.pdf.id])))
 
         acceso = Acceso.objects.get()
         self.assertEqual((acceso.tipo, acceso.detalle), (Acceso.VER, 'Informes: IAAPS (Noviembre 2026)'))
@@ -1109,3 +1124,15 @@ class FuenteDelReporteTests(TestCase):
         self.crear(titulo='Manual', fuente='<script>alert(1)</script>')
 
         self.assertNotContains(self.lista(), '<script>alert(1)</script>')
+
+
+class EstaticosTests(TestCase):
+    def test_collectstatic_deja_los_estilos_legibles_para_nginx(self):
+        # Nginx corre con otro usuario: si los estáticos heredan los permisos de los
+        # reportes (600/700), la página se ve sin estilos.
+        with tempfile.TemporaryDirectory() as directorio:
+            with override_settings(STATIC_ROOT=directorio):
+                call_command('collectstatic', '--noinput', verbosity=0)
+            css = Path(directorio) / 'css' / 'portal.css'
+            self.assertEqual(css.stat().st_mode & 0o777, 0o644)
+            self.assertEqual(css.parent.stat().st_mode & 0o777, 0o755)

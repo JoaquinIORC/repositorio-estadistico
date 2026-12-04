@@ -54,13 +54,27 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-# shortcut: SQLite alcanza para un catálogo de enlaces y pocas cuentas, pasar a PostgreSQL si guarda datos propios.
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# Con DB_NAME usa PostgreSQL, como en el servidor (mismos nombres que percapitados);
+# sin ella, SQLite, para desarrollo.
+if os.getenv('DB_NAME'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ['DB_NAME'],
+            'USER': os.getenv('DB_USER', ''),
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
+            # Vacío: conexión local por socket, como la cuenta de Linux del mismo nombre y sin clave.
+            'HOST': os.getenv('DB_HOST', ''),
+            'PORT': os.getenv('DB_PORT', ''),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
@@ -101,5 +115,30 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # Los reportes solo los lee el usuario del sistema: otras cuentas del servidor no.
 FILE_UPLOAD_PERMISSIONS = 0o600
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
+# collectstatic usaría también esos permisos y Nginx no podría leer los estilos:
+# los estáticos son públicos y quedan legibles para todos.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        'OPTIONS': {'file_permissions_mode': 0o644, 'directory_permissions_mode': 0o755},
+    },
+}
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Con DEBUG=False Django no muestra los errores en ninguna parte: así quedan en la salida
+# de Gunicorn, que systemd guarda (journalctl -u repositorio).
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {'format': '{asctime} {levelname} {name}: {message}', 'style': '{'},
+    },
+    'handlers': {
+        'consola': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+    },
+    'loggers': {
+        'django': {'handlers': ['consola'], 'level': 'ERROR'},
+    },
+}

@@ -1,0 +1,12 @@
+# Copiar a /etc/systemd/system/ junto con repositorio-respaldo.timer (paso 3.8 de la guía).
+[Unit]
+Description=Respaldo del Repositorio Estadistico
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=repositorio
+Group=repositorio
+ExecStart=/srv/repositorio/repositorio-estadistico/scripts/respaldar.sh
+ExecStartPost=/srv/repositorio/repositorio-estadistico/.venv/bin/python /srv/repositorio/repositorio-estadistico/manage.py borrar_accesos_antiguos --dias 365
+WorkingDirectory=/srv/repositorio/repositorio-estadistico
