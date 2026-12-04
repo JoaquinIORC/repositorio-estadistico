@@ -1,0 +1,11 @@
+# Corre el respaldo todas las noches a las 02:30. Persistent: si el servidor estaba
+# apagado a esa hora, lo corre apenas enciende.
+[Unit]
+Description=Respaldo diario del Repositorio Estadistico
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

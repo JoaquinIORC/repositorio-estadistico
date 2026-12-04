@@ -1,0 +1,15 @@
+# Copiar a /etc/systemd/system/ (ver docs/guia-de-despliegue.md, paso 3.6).
+[Unit]
+Description=Repositorio Estadistico (Gunicorn)
+After=network.target postgresql.service
+
+[Service]
+User=repositorio
+Group=repositorio
+WorkingDirectory=/srv/repositorio/repositorio-estadistico
+ExecStart=/srv/repositorio/repositorio-estadistico/.venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8002 --workers 2
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
