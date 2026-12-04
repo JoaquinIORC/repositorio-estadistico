@@ -1,0 +1,5 @@
+# Lo que el servidor necesita además de requirements.txt (mismas versiones que percapitados).
+-r requirements.txt
+gunicorn==26.2.0
+psycopg==3.3.6
+psycopg-binary==3.3.6
