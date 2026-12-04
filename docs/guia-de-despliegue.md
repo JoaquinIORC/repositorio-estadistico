@@ -2,7 +2,7 @@
 
 Explica cómo instalar el Repositorio Estadístico en el servidor municipal, cómo actualizarlo y cómo respaldarlo. Sigue el mismo esquema que el sistema de percapitados (`dashboard-quilpue`, su `docs/guia-de-despliegue.md`), que ya funciona en ese servidor: los pasos que son iguales se indican y no se repiten aquí.
 
-> **Estado de esta guía.** Se probó completa el 04-12-2026 en un Ubuntu Server 24.04 LTS de prueba, con PostgreSQL 16, Nginx y un certificado de prueba: instalación, ingreso, subir un reporte y verlo, respaldo y restauración. Falta hacerla en el servidor municipal. Los puntos que dependen de ese servidor están en la [sección 8](#8-supuestos-por-confirmar).
+> **Estado de esta guía.** Se probó completa el 04-12-2026 en un Ubuntu Server 24.04 LTS de prueba, con PostgreSQL 16, Nginx y un certificado de prueba: instalación, ingreso, subir un reporte y verlo, respaldo y restauración. Falta hacerla en el servidor municipal. Lo que se supuso del servidor está en la [sección 8](#8-supuestos).
 
 ## 1. Qué se instala
 
@@ -257,14 +257,16 @@ sudo tail -n 50 /var/log/nginx/error.log
 | "429 Too Many Requests" al ingresar | Muchos intentos seguidos desde el mismo computador | Esperar un minuto |
 | "Descargar" de un reporte con enlace abre el sitio original | El servidor no pudo traer el PDF (sin salida a internet o certificado incompleto del sitio) | Es lo esperado como respaldo; ver el README, "Publicar un reporte mensual" |
 
-## 8. Supuestos por confirmar
+## 8. Supuestos
+
+Joaquín confirmó el 04-12-2026 que la instalación es igual a la de percapitados: mismo servidor, mismo tipo de nombre en la red interna y mismo mecanismo de certificado.
 
 | Tema | Supuesto de esta guía |
 |---|---|
-| Servidor | El mismo Ubuntu Server 24.04 donde está percapitados, con acceso por SSH y `sudo` |
+| Servidor | El mismo Ubuntu Server 24.04 de percapitados, con acceso por SSH y `sudo` (confirmado) |
+| Certificado | El mismo mecanismo que percapitados, paso 3.7 (confirmado) |
+| Nombre | Uno en la red interna, como el de percapitados, que informática registra en su DNS |
 | Puerto | 8002 libre (`sudo ss -ltnp \| grep 8002` no debe mostrar nada) |
 | Base de datos | PostgreSQL en el mismo servidor, con autenticación *peer* local (la que trae Ubuntu) |
-| Nombre | Uno en la red interna, que informática registra en su DNS |
-| Certificado | El mismo mecanismo que percapitados; con certificado de prueba solo mientras se prueba |
 | Internet | El servidor descarga de GitHub y de PyPI |
-| Respaldos | Los hace la propia página; falta acordar con informática dónde copiarlos fuera del servidor |
+| Respaldos | Los hace la propia página (paso 3.8); falta acordar con informática dónde copiarlos fuera del servidor |
